@@ -1,24 +1,34 @@
 # Decision: commit, change or stop
 
-Write this for the COO. She has five minutes. Start with the answer.
+**1. My recommendation: CHANGE**
 
-1. **My recommendation (one word: commit, change or stop), and the reason in one sentence:**
+Change the prototype before committing money because testing found an incorrect bill amount and a data accuracy issue.
 
-2. **What the handler showed us:** two things that worked, and the one that must change first.
+**2. What the handler showed us**
 
-3. **Three checks before we spend money** (answer each in one line, or write who you would ask)
-   - Is faster claims handling one of the company's top 5 priorities?
-   - Can the COO approve what we need, such as the new supervisor rule, or is it someone else's decision?
-   - Are we fixing the real bottleneck, the part that slows everything down? (Day 6: how much of the time is work, and how much is waiting?)
+Two things that worked:
+- The Claims Inbox sorts claims by waiting hours, putting the longest-waiting ready claim first.
+- The Decision screen blocks approval when C-1210 is missing its repair estimate.
 
-4. **The outcome statement.** Fill in: *Reduce* ____ *from* ____ *to* ____ *for* ____ *by* ____ *, without* ____.
+One thing that must change first:
+- C-1204 shows ₹1,45,000, but the actual bill says ₹1,30,350. The system must extract and verify the correct amount.
 
-   Help with the numbers, from your Day 6 log, for claims without missing documents:
-   - Today: 193 minutes.
-   - No retyping: 17 minutes less.
-   - No supervisor on claims of Rs 1 lakh or less: about 41 minutes less on average (about 49 minutes on 131 of the 156 claims).
-   - 193 - 17 - 41 = about **135 minutes**. A careful promise leaves a little room.
+**3. Three checks before we spend money**
 
-5. **What the first real version must do:** three rules from your feedback log (one if you are short of time).
+- Is faster claims handling a top-five company priority? Ask the COO to confirm.
+- Can the COO approve the supervisor rule? Confirm with the COO and the relevant claims authority.
+- Are we fixing the real bottleneck? Day 6 shows 193 minutes total, with 17 minutes of retyping and about 41 minutes of supervisor waiting that could potentially be reduced.
 
-6. **What is not built yet:** what the prototype only pretends to do.
+**4. The outcome statement**
+
+Reduce average handling time for claims without missing documents from 193 minutes to about 140 minutes for eligible claims by introducing automated data entry and reducing unnecessary supervisor waiting, without approving claims with missing documents or incorrect amounts.
+
+**5. What the first real version must do**
+
+1. Read the actual bill and verify the amount against the claim amount.
+2. Block approval when required documents are missing.
+3. Check policy waiting periods before marking a claim ready for approval.
+
+**6. What is not built yet**
+
+The prototype only demonstrates the screens and sample claim data. It does not yet reliably read original documents, connect to live claim records, verify every policy rule, send real customer messages, or obtain an actual supervisor's approval. These capabilities must be built and tested before production use.
