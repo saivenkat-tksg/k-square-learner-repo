@@ -13,13 +13,13 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
-
+ 
 CLAIMDESK = "http://localhost:8001"
 CUSTOMERHUB = "http://localhost:8002"
 POLICYMASTER = "http://localhost:8003"
 FINANCE_FOLDER = Path(__file__).parent / "finance-drop"
-
-
+ 
+ 
 def ask(url):
     """Calls one system and gives back its reply as text, and how many seconds it took."""
     start = time.time()
@@ -33,8 +33,8 @@ def ask(url):
         print(f"  No answer from {url}. Are the systems running? Run: bash start-systems.sh")
         sys.exit(1)
     return text, time.time() - start
-
-
+ 
+ 
 def rupees(amount):
     """Writes a number the Indian way: 145000 becomes Rs 1,45,000."""
     digits = str(int(amount))
@@ -44,14 +44,14 @@ def rupees(amount):
         groups.insert(0, rest[-2:])
         rest = rest[:-2]
     return "Rs " + ",".join(groups)
-
-
+ 
+ 
 def main():
     if len(sys.argv) != 2:
         print("Give one claim id, for example: python3 pull_claim.py C-1204")
         sys.exit(1)
     claim_id = sys.argv[1]
-
+ 
     # 1. ClaimDesk (the claims system): the claim, and the two ids that lead to the other systems
     text, secs = ask(f"{CLAIMDESK}/claims/{claim_id}")
     claim = json.loads(text)
@@ -59,8 +59,9 @@ def main():
     print(f"ClaimDesk ({secs:.1f} s)")
     print(f"  Type and amount:   {claim['claim_type']}, {rupees(claim['amount_claimed_inr'])} claimed")
     print(f"  Incident date:     {claim['incident_date']}")
+    print(f"  Received:          {claim['received_on']}")
     print(f"  Status:            {claim['status']}")
-
+ 
     # 2. CustomerHub (customer records): who the customer is
     text, secs = ask(f"{CUSTOMERHUB}/customers/{claim['customer_id']}")
     customer = json.loads(text)
@@ -68,7 +69,7 @@ def main():
     print(f"CustomerHub ({secs:.1f} s)")
     print(f"  Customer:          {customer['name']}, {customer['city']}, phone {customer['phone']}")
     print(f"  Policy start:      {policy_copy['policy_start']}")
-
+ 
     # 3. PolicyMaster (the old policy system): the policy itself. It answers in XML.
     text, secs = ask(f"{POLICYMASTER}/policy?no={claim['policy_no']}")
     policy = ET.fromstring(text)
@@ -79,18 +80,33 @@ def main():
     print(f"  Sum insured:       {rupees(policy.findtext('SUM_INSURED'))}")
     print(f"  Members covered:   {', '.join(m.text for m in policy.find('MEMBERS')) or 'not listed'}")
     print(f"  Waiting periods:   {', '.join(waits) or 'none'}")
-
+ 
     # 4. Finance (the nightly file): has this year's premium been paid?
     newest = sorted(FINANCE_FOLDER.glob("premiums_paid_*.csv"))[-1]
     with open(newest, newline="") as f:
         rows = [r for r in csv.DictReader(f) if r["policy_no"] == claim["policy_no"]]
     print(f"Finance (file {newest.name})")
     for r in rows:
-        print(f"  Premium paid:      {rupees(r['amount'])} on {r['paid_on']} (receipt {r['receipt_no']})")
+        rs_amount = int(r["amount"]) // 100
+        print(f"  Premium paid:      {rupees(rs_amount)} on {r['paid_on']} (receipt {r['receipt_no']})")
     if not rows:
         print("  Premium paid:      no row for this policy in the file")
+    # 5. Policy check: can Sunita go ahead with this claim?
+    problems = []
+    if claim["status"] != "Ready for assessment":
+        problems.append("the claim is not ready: " + claim["status"])
+    if policy.findtext("STATUS") != "ACTIVE":
+        problems.append("the policy is not active")
+    if not rows:
+        problems.append("this year's premium is not paid")
+    if problems:
+        print("Policy check:        STOP, " + "; ".join(problems))
+    else:
+        print("Policy check:        OK, the claim can go to assessment")
     print()
-
-
+ 
+ 
 if __name__ == "__main__":
     main()
+ 
+ 
